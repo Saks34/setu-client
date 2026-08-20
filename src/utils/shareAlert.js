@@ -6,7 +6,7 @@
 // Clean phone numbers into standard international format for WhatsApp (defaults to +91 if 10 digits)
 export function sanitizePhoneForWhatsApp(phone) {
   if (!phone) return '';
-  let cleaned = phone.replace(/[^0-9]/g, '');
+  let cleaned = String(phone).replace(/[^0-9]/g, '');
   if (cleaned.length === 10) {
     cleaned = '91' + cleaned;
   }
@@ -15,34 +15,36 @@ export function sanitizePhoneForWhatsApp(phone) {
 
 // Generate Google Maps pin/navigation URL
 export function getGoogleMapsLink(lat, lng) {
+  if (!lat || !lng) return '';
   return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 }
 
 // Generate Google Maps driving / boat navigation directions link
 export function getGoogleMapsDirectionsLink(lat, lng) {
+  if (!lat || !lng) return '';
   return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
 }
 
 /**
  * Creates a pre-filled WhatsApp link for an SOS distress request
  */
-export function createWhatsAppSosLink(sos, targetPhone = '') {
-  const gMapsUrl = getGoogleMapsLink(sos.lat, sos.lng);
-  const needsList = (sos.needTypes || ['Rescue', 'Emergency Food & Water']).join(', ');
+export function createWhatsAppSosLink(sos = {}, targetPhone = '') {
+  const gMapsUrl = sos?.lat && sos?.lng ? getGoogleMapsLink(sos.lat, sos.lng) : '';
+  const needsList = (sos?.needTypes || ['Rescue', 'Emergency Food & Water']).join(', ');
 
   const message = [
     `🚨 *CRITICAL FLOOD SOS ALERT* 🚨`,
     `--------------------------------`,
-    `👤 *Victim Name:* ${sos.victimName || 'Citizen in Distress'}`,
-    `📞 *Contact Phone:* ${sos.contactPhone || 'N/A'}`,
-    `👥 *People Stranded:* ${sos.peopleCount || 1} person(s)`,
-    sos.waterLevelFeet ? `🌊 *Estimated Water Level:* ~${sos.waterLevelFeet} ft` : '',
-    `⚠️ *Urgency:* ${(sos.urgency || 'HIGH').toUpperCase()}`,
+    `👤 *Victim Name:* ${sos?.victimName || 'Citizen in Distress'}`,
+    `📞 *Contact Phone:* ${sos?.contactPhone || 'N/A'}`,
+    `👥 *People Stranded:* ${sos?.peopleCount || 1} person(s)`,
+    sos?.waterLevelFeet ? `🌊 *Estimated Water Level:* ~${sos.waterLevelFeet} ft` : '',
+    `⚠️ *Urgency:* ${(sos?.urgency || 'HIGH').toUpperCase()}`,
     `📦 *Critical Needs:* ${needsList}`,
-    sos.address ? `📍 *Landmark/Address:* ${sos.address}` : '',
-    sos.description ? `📝 *Victim Note:* "${sos.description}"` : '',
-    `🌐 *GPS Coordinates:* ${sos.lat}, ${sos.lng}`,
-    `🗺️ *Google Maps Pin:* ${gMapsUrl}`,
+    sos?.address ? `📍 *Landmark/Address:* ${sos.address}` : '',
+    sos?.description ? `📝 *Victim Note:* "${sos.description}"` : '',
+    sos?.lat && sos?.lng ? `🌐 *GPS Coordinates:* ${sos.lat}, ${sos.lng}` : '',
+    gMapsUrl ? `🗺️ *Google Maps Pin:* ${gMapsUrl}` : '',
     `--------------------------------`,
     `_Sent via SETU Disaster Relief & NGO Response Grid_`
   ]
@@ -59,31 +61,31 @@ export function createWhatsAppSosLink(sos, targetPhone = '') {
 /**
  * Creates a pre-filled Email link for an SOS distress request
  */
-export function createEmailSosLink(sos, targetEmail = 'disaster.response@redcross.org.in') {
-  const gMapsUrl = getGoogleMapsLink(sos.lat, sos.lng);
-  const needsList = (sos.needTypes || ['Rescue', 'Emergency Food & Water']).join(', ');
+export function createEmailSosLink(sos = {}, targetEmail = 'disaster.response@redcross.org.in') {
+  const gMapsUrl = sos?.lat && sos?.lng ? getGoogleMapsLink(sos.lat, sos.lng) : '';
+  const needsList = (sos?.needTypes || ['Rescue', 'Emergency Food & Water']).join(', ');
 
-  const subject = `[EMERGENCY SOS - ${sos.urgency?.toUpperCase() || 'CRITICAL'}] Victim: ${sos.victimName} (${sos.peopleCount} Stranded)`;
+  const subject = `[EMERGENCY SOS - ${sos?.urgency?.toUpperCase() || 'CRITICAL'}] Victim: ${sos?.victimName || 'Citizen'} (${sos?.peopleCount || 1} Stranded)`;
 
   const body = `SETU DISASTER RELIEF - EMERGENCY VICTIM SOS REPORT
 ==================================================
 
 INCIDENT OVERVIEW:
-- Victim / Family Head: ${sos.victimName || 'Citizen in Distress'}
-- Direct Contact Phone: ${sos.contactPhone || 'N/A'}
-- People Trapped / Affected: ${sos.peopleCount || 1}
-- Current Water Level: ~${sos.waterLevelFeet || 0} feet
-- Severity Urgency: ${(sos.urgency || 'HIGH').toUpperCase()}
+- Victim / Family Head: ${sos?.victimName || 'Citizen in Distress'}
+- Direct Contact Phone: ${sos?.contactPhone || 'N/A'}
+- People Trapped / Affected: ${sos?.peopleCount || 1}
+- Current Water Level: ~${sos?.waterLevelFeet || 0} feet
+- Severity Urgency: ${(sos?.urgency || 'HIGH').toUpperCase()}
 - Urgent Supplies/Assistance Needed: ${needsList}
 
 LOCATION & GEOGRAPHY:
-- Landmark/Address: ${sos.address || 'Address provided via GPS'}
-- GPS Latitude: ${sos.lat}
-- GPS Longitude: ${sos.lng}
-- Direct Google Maps Navigation: ${gMapsUrl}
+- Landmark/Address: ${sos?.address || 'Address provided via GPS'}
+- GPS Latitude: ${sos?.lat || 'N/A'}
+- GPS Longitude: ${sos?.lng || 'N/A'}
+- Direct Google Maps Navigation: ${gMapsUrl || 'N/A'}
 
 VICTIM MESSAGE / SITUATION REPORT:
-"${sos.description || 'Immediate flood rescue and relief assistance required.'}"
+"${sos?.description || 'Immediate flood rescue and relief assistance required.'}"
 
 --------------------------------------------------
 Please mobilize nearest NDRF, SDRF, Red Cross, or Volunteer Boat units immediately.
@@ -95,20 +97,22 @@ Generated by SETU Disaster Response Network.`;
 /**
  * Creates a WhatsApp link for relief camp supply deficit / request
  */
-export function createWhatsAppCampRequisitionLink(camp, req, targetPhone = '') {
-  const gMapsUrl = camp.lat && camp.lng ? getGoogleMapsLink(camp.lat, camp.lng) : '';
+export function createWhatsAppCampRequisitionLink(camp = {}, req = {}, targetPhone = '') {
+  const safeCamp = camp || {};
+  const safeReq = req || {};
+  const gMapsUrl = safeCamp.lat && safeCamp.lng ? getGoogleMapsLink(safeCamp.lat, safeCamp.lng) : '';
 
   const message = [
     `⛺ *RELIEF CAMP SUPPLY REQUISITION* ⛺`,
     `--------------------------------------`,
-    `🏛️ *Relief Shelter:* ${camp.name || req.campName}`,
-    `👤 *Coordinator:* ${req.requestedBy || camp.contactPerson || 'Camp Manager'} (${req.contactPhone || camp.contactPhone || 'N/A'})`,
-    `📦 *Item Requested:* ${req.item || req.resource}`,
-    `📊 *Quantity:* ${req.quantity || 'Urgent Stock'}`,
-    `⚠️ *Priority:* ${(req.urgency || 'HIGH').toUpperCase()}`,
-    req.purpose ? `🎯 *Assigned Purpose:* "${req.purpose}"` : '',
-    req.adminInstructions ? `📋 *Admin Directive:* "${req.adminInstructions}"` : '',
-    camp.locationName ? `📍 *Camp Location:* ${camp.locationName}` : '',
+    `🏛️ *Relief Shelter:* ${safeCamp.name || safeReq.campName || 'Emergency Shelter Hub'}`,
+    `👤 *Coordinator:* ${safeReq.requestedBy || safeCamp.contactPerson || 'Camp Manager'} (${safeReq.contactPhone || safeCamp.contactPhone || 'N/A'})`,
+    `📦 *Item Requested:* ${safeReq.item || safeReq.resource || 'Emergency Supplies'}`,
+    `📊 *Quantity:* ${safeReq.quantity || 'Urgent Stock'}`,
+    `⚠️ *Priority:* ${(safeReq.urgency || 'HIGH').toUpperCase()}`,
+    safeReq.purpose ? `🎯 *Assigned Purpose:* "${safeReq.purpose}"` : '',
+    safeReq.adminInstructions ? `📋 *Admin Directive:* "${safeReq.adminInstructions}"` : '',
+    safeCamp.locationName ? `📍 *Camp Location:* ${safeCamp.locationName}` : '',
     gMapsUrl ? `🗺️ *Camp Google Maps Pin:* ${gMapsUrl}` : '',
     `--------------------------------------`,
     `_SETU Emergency Supply Dispatch Network_`
@@ -126,23 +130,25 @@ export function createWhatsAppCampRequisitionLink(camp, req, targetPhone = '') {
 /**
  * Creates an Email link for relief camp supply requisition
  */
-export function createEmailCampRequisitionLink(camp, req, targetEmail = '') {
-  const subject = `[SUPPLY REQUISITION] ${camp.name || req.campName} - ${req.quantity} ${req.item || req.resource}`;
+export function createEmailCampRequisitionLink(camp = {}, req = {}, targetEmail = '') {
+  const safeCamp = camp || {};
+  const safeReq = req || {};
+  const subject = `[SUPPLY REQUISITION] ${safeCamp.name || safeReq.campName || 'Emergency Camp'} - ${safeReq.quantity || ''} ${safeReq.item || safeReq.resource || 'Supplies'}`;
   const body = `SETU RELIEF NETWORK - SUPPLY REQUISITION NOTICE
 ==============================================
 
 CAMP DETAILS:
-- Relief Camp: ${camp.name || req.campName}
-- Location: ${camp.locationName || 'Designated Shelter Hub'}
-- Coordinator: ${req.requestedBy || camp.contactPerson} (${req.contactPhone || camp.contactPhone})
-- Capacity/Occupancy: ${camp.currentOccupancy || 0}/${camp.capacity || 0} Beds
+- Relief Camp: ${safeCamp.name || safeReq.campName || 'Designated Shelter Hub'}
+- Location: ${safeCamp.locationName || 'Designated Shelter Hub'}
+- Coordinator: ${safeReq.requestedBy || safeCamp.contactPerson || 'Camp Coordinator'} (${safeReq.contactPhone || safeCamp.contactPhone || 'N/A'})
+- Capacity/Occupancy: ${safeCamp.currentOccupancy || 0}/${safeCamp.capacity || 0} Beds
 
 SUPPLY REQUIREMENTS:
-- Item: ${req.item || req.resource}
-- Quantity: ${req.quantity}
-- Urgency: ${(req.urgency || 'HIGH').toUpperCase()}
-- Operational Purpose: ${req.purpose || 'Distribution to flood affected evacuees'}
-- Admin Instructions / Directives: ${req.adminInstructions || 'Pending admin allocation'}
+- Item: ${safeReq.item || safeReq.resource || 'Essential Relief Material'}
+- Quantity: ${safeReq.quantity || 'Urgent Batch'}
+- Urgency: ${(safeReq.urgency || 'HIGH').toUpperCase()}
+- Operational Purpose: ${safeReq.purpose || 'Distribution to flood affected evacuees'}
+- Admin Instructions / Directives: ${safeReq.adminInstructions || 'Pending admin allocation'}
 
 Please confirm availability and dispatch schedule.
 SETU Flood Supply Coordination Team`;

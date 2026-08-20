@@ -285,9 +285,12 @@ export function CampPortal({
           value={selectedCampId}
           onChange={(e) => setSelectedCampId(e.target.value)}
         >
+          {camps.length === 0 && (
+            <option value="">-- No Relief Camps Available (Connecting to backend...) --</option>
+          )}
           {camps.map((c) => (
             <option key={c._id} value={c._id}>
-              {c.name} — {c.locationName || 'Shelter'} ({c.currentOccupancy}/{c.capacity} beds occupied)
+              {c.name} — {c.locationName || 'Shelter'} ({c.currentOccupancy || 0}/{c.capacity || 100} beds occupied)
             </option>
           ))}
         </select>
